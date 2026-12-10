@@ -472,7 +472,7 @@ function profile(){
  const username=u.username?('@'+u.username):'';
  const unameHtml=username?`<div class="m" id="uname">${esc(username)}</div>`:'';
  $('#view').innerHTML=`<h2>Профиль</h2><div class="card c"><div class="ava" id="av"></div><b id="nm" style="font-size:19px"></b>${unameHtml}<div class="m">Баланс</div><div class="big" style="font-size:36px;margin:4px 0 14px">★ ${Math.floor(S.bal).toLocaleString('ru')}</div><button class="btn s" id="wd">Вывести</button></div>
- <div class="card"><div class="st"><div><b>${S.played}</b><small>Игр</small></div><div><b style="color:${S.won>=0?'var(--g)':'var(--r)'}">${S.won>=0?'+':''}${Math.floor(S.won)}</b><small>Итог ★</small></div><div><b>${Math.floor(S.best)}</b><small>Лучший выигрыш</small></div><div><b>18+</b><small>Играйте разумно</small></div></div></div>`;
+ <div class="card"><div class="st"><div><b>${S.played}</b><small>Игр</small></div><div><b style="color:${S.won<0?'var(--r)':'var(--t)'}">${S.won>=0?'+':''}${Math.floor(S.won)}</b><small>Итог ★</small></div><div><b>${Math.floor(S.best)}</b><small>Лучший выигрыш</small></div></div></div>`;
  $('#nm').textContent=u.first_name||'Игрок';
  const avEl=$('#av');
  avEl.textContent=(u.first_name||'И')[0].toUpperCase();
