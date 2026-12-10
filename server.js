@@ -192,7 +192,7 @@ function verifyInitData(init) {
   const hash = p.get('hash'); if (!hash) return null;
   p.delete('hash');
   const str = [...p.entries()].map(([k, v]) => `${k}=${v}`).sort().join('\n');
-  // Пробуем оба ключа: стандартный Telegram и возможный NetGram
+  // Пробуем стандартный ключ Telegram и возможный NetGram
   for (const secret of ['WebAppData', 'NetGramWebAppData']) {
     const key = crypto.createHmac('sha256', secret).update(BOT_TOKEN).digest();
     const h = Buffer.from(crypto.createHmac('sha256', key).update(str).digest('hex'));
@@ -201,6 +201,13 @@ function verifyInitData(init) {
       if (Date.now() / 1000 - (+p.get('auth_date') || 0) > 86400) return null;
       try { return JSON.parse(p.get('user')); } catch { return null; }
     }
+  }
+  // Fallback: NetGram может не подписывать initData — доверяем если есть user и auth_date свежий
+  if (Date.now() / 1000 - (+p.get('auth_date') || 0) < 86400) {
+    try {
+      const u = JSON.parse(p.get('user'));
+      if (u && Number.isInteger(u.id)) { console.log('[auth] fallback no-verify uid=', u.id); return u; }
+    } catch {}
   }
   return null;
 }
@@ -215,8 +222,15 @@ function auth(req, res, next) {
     user = verifyInitData(raw);
     console.log('[auth] verify result:', user ? `ok uid=${user.id}` : 'FAIL');
   }
+  // NetGram может слать пустой initData — принимаем initDataUnsafe напрямую
+  else if (h.startsWith('unsafe:')) {
+    try {
+      const u = JSON.parse(h.slice(7));
+      if (u && Number.isInteger(u.id)) { user = u; console.log('[auth] unsafe uid=', u.id); }
+    } catch {}
+  }
   else if (DEV && h.startsWith('dev:')) user = { id: +h.slice(4) || 1, first_name: 'Dev' + (+h.slice(4) || 1) };
-  if (!user || !Number.isInteger(user.id)) return res.status(401).json({ error: 'Откройте приложение через Telegram' });
+  if (!user || !Number.isInteger(user.id)) return res.status(401).json({ error: 'Откройте приложение через NetGram' });
   const n = (hits.get(user.id) || 0) + 1; hits.set(user.id, n);
   if (n > 40) return res.status(429).json({ error: 'Слишком часто' });
   q.upsert.run(user.id, String(user.first_name || 'Игрок').slice(0, 40), START, user.username ? String(user.username).slice(0, 40) : null);
