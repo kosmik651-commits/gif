@@ -435,6 +435,17 @@ async function pollUpdates() {
           const ok = pc.currency === 'XTR' && pc.invoice_payload === `dep:${pc.from.id}` && pc.total_amount >= MIN_DEP;
           await tgApi('answerPreCheckoutQuery', { pre_checkout_query_id: pc.id, ok, ...(ok ? {} : { error_message: 'Платёж отклонён' }) });
         }
+        const msg = u.message;
+        if (msg && msg.text && (msg.text === '/start' || msg.text.startsWith('/start '))) {
+          const APP_URL = process.env.APP_URL || `https://netgram.su/GiftBoost_bot/giftapp`;
+          await tgApi('sendMessage', {
+            chat_id: msg.from.id,
+            text: '🎮 Добро пожаловать в GiftBoost!\n\nИграй в игры и выигрывай звёзды ⭐',
+            reply_markup: {
+              inline_keyboard: [[{ text: '🚀 Открыть GiftBoost', web_app: { url: APP_URL } }]]
+            }
+          }).catch(() => {});
+        }
         const sp = u.message && u.message.successful_payment;
         if (sp && sp.currency === 'XTR' && sp.invoice_payload === `dep:${u.message.from.id}`) {
           const uid = u.message.from.id;
