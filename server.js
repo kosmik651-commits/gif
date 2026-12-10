@@ -192,19 +192,29 @@ function verifyInitData(init) {
   const hash = p.get('hash'); if (!hash) return null;
   p.delete('hash');
   const str = [...p.entries()].map(([k, v]) => `${k}=${v}`).sort().join('\n');
-  const key = crypto.createHmac('sha256', 'WebAppData').update(BOT_TOKEN).digest();
-  const h = Buffer.from(crypto.createHmac('sha256', key).update(str).digest('hex'));
-  const hb = Buffer.from(hash);
-  if (h.length !== hb.length || !crypto.timingSafeEqual(h, hb)) return null;
-  if (Date.now() / 1000 - (+p.get('auth_date') || 0) > 86400) return null;
-  try { return JSON.parse(p.get('user')); } catch { return null; }
+  // Пробуем оба ключа: стандартный Telegram и возможный NetGram
+  for (const secret of ['WebAppData', 'NetGramWebAppData']) {
+    const key = crypto.createHmac('sha256', secret).update(BOT_TOKEN).digest();
+    const h = Buffer.from(crypto.createHmac('sha256', key).update(str).digest('hex'));
+    const hb = Buffer.from(hash);
+    if (h.length === hb.length && crypto.timingSafeEqual(h, hb)) {
+      if (Date.now() / 1000 - (+p.get('auth_date') || 0) > 86400) return null;
+      try { return JSON.parse(p.get('user')); } catch { return null; }
+    }
+  }
+  return null;
 }
 const hits = new Map();
 setInterval(() => hits.clear(), 1000).unref();
 function auth(req, res, next) {
   const h = req.get('authorization') || '';
   let user = null;
-  if (h.startsWith('tma ')) user = verifyInitData(h.slice(4));
+  if (h.startsWith('tma ')) {
+    const raw = h.slice(4);
+    console.log('[auth] initData raw:', raw.slice(0, 200));
+    user = verifyInitData(raw);
+    console.log('[auth] verify result:', user ? `ok uid=${user.id}` : 'FAIL');
+  }
   else if (DEV && h.startsWith('dev:')) user = { id: +h.slice(4) || 1, first_name: 'Dev' + (+h.slice(4) || 1) };
   if (!user || !Number.isInteger(user.id)) return res.status(401).json({ error: 'Откройте приложение через Telegram' });
   const n = (hits.get(user.id) || 0) + 1; hits.set(user.id, n);
