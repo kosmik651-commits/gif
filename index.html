@@ -45,8 +45,8 @@ input[type=number]{-moz-appearance:textfield}input::-webkit-outer-spin-button,in
 .two{display:flex;gap:8px;margin:10px 0}.two>div{flex:1;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:8px 12px;text-align:center}
 .two small{display:block;color:var(--m);font-size:11px}.two b{font-size:17px}.two b.win{color:var(--g)}.two b.lose{color:var(--r)}
 
-.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
-.cell{aspect-ratio:1;border-radius:14px;border:1px solid var(--line);background:var(--card2);font-size:22px;cursor:pointer;transition:.15s;color:var(--t)}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.cell{aspect-ratio:1;border-radius:10px;border:1px solid var(--line);background:var(--card2);font-size:18px;cursor:pointer;transition:.15s;color:var(--t)}
 .cell:active{transform:scale(.92)}
 .cell{display:grid;place-items:center;padding:0}
 .grid .cell{background:#1a1922;border-color:#272636}
@@ -59,8 +59,8 @@ input[type=number]{-moz-appearance:textfield}input::-webkit-outer-spin-button,in
 .cell.bomb:after,.cell.m2:after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23e0605b' fill-opacity='.3' stroke='%23e8706b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10.5' cy='14' r='7'/%3E%3Cpath d='M15.5 9l3-3' fill='none'/%3E%3Cpath d='M19 3v2M21.5 5.5h-2M20.8 3.2l-1.2 1.2' fill='none'/%3E%3C/svg%3E")}
 .cell.m2{opacity:.75}.cell.dim{opacity:.35}
 @keyframes pop{50%{transform:scale(1.15)}}
-.tw{display:grid;gap:7px}.tr{display:grid;grid-template-columns:34px repeat(3,1fr);gap:7px;align-items:center;opacity:.35;transition:.2s}.tr.act{opacity:1}.tr span{color:var(--m);font-size:10px;font-weight:600}
-.tr .cell{aspect-ratio:auto;height:38px;font-size:18px}.tr.act .cell{border-color:var(--y2)}
+.tw{display:grid;gap:5px}.tr{display:grid;grid-template-columns:30px repeat(3,1fr);gap:5px;align-items:center;opacity:.35;transition:.2s}.tr.act{opacity:1}.tr span{color:var(--m);font-size:10px;font-weight:600}
+.tr .cell{aspect-ratio:auto;height:32px;font-size:15px}.tr.act .cell{border-color:var(--y2)}
 .top{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.top:last-child{border:0}.top .n{min-width:28px;font-weight:900;color:var(--y)}.top .w{margin-left:auto;font-weight:800}
 .ava{width:72px;height:72px;border-radius:50%;background:linear-gradient(145deg,var(--y),var(--y2));display:grid;place-items:center;font:900 30px var(--f);color:#14120a;margin:0 auto 8px;box-shadow:0 0 24px #d8b44533}
 .st{display:grid;grid-template-columns:1fr 1fr;gap:8px}.st div{background:var(--card2);border-radius:14px;padding:12px;text-align:center}.st b{display:block;font-size:19px}.st small{color:var(--m)}
@@ -182,7 +182,7 @@ try{tg&&(tg.ready(),tg.expand(),tg.setHeaderColor&&tg.setHeaderColor('#0c0c0d'),
 const S={bal:0,played:0,won:0,best:0,tab:'games'};
 const USD=.015;
 const hap=t=>{try{tg&&tg.HapticFeedback.notificationOccurred(t)}catch(e){}};
-function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.x);toast.x=setTimeout(()=>e.classList.remove('show'),2200)}
+function toast(t,type){const e=$('#toast');e.textContent=t;e.style.borderColor=type==='err'?'rgba(201,84,79,.7)':type==='ok'?'rgba(63,191,127,.6)':'rgba(216,180,69,.5)';e.classList.add('show');clearTimeout(toast.x);toast.x=setTimeout(()=>e.classList.remove('show'),2800)}
 function setBal(v){S.bal=Math.round(v*100)/100;$('#bal').textContent=Math.floor(S.bal).toLocaleString('ru')}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Math.floor(n).toLocaleString('ru');
@@ -216,7 +216,8 @@ const API={
  towerStart:b=>call('/tower/start',{bet:b}),towerPick:t=>call('/tower/pick',{tile:t}),towerCash:()=>call('/tower/cash')};
 
 let busy=false;
-const guard=f=>async(...a)=>{if(busy)return;busy=true;try{return await f(...a)}catch(e){toast(e.message||'Ошибка');hap('error')}finally{busy=false}};
+const ERR_MAP={'Не хватает баланса':'⭐ Недостаточно звёзд на балансе','Откройте приложение через Telegram':'Открой приложение через NetGram','Нет связи с сервером':'Нет связи с сервером, попробуй позже','Слишком часто':'Слишком много запросов, подожди немного','Ставки принимаются перед стартом раунда':'Ставки принимаются только до старта раунда','Ставка уже сделана':'Ставка уже сделана в этом раунде','Не удалось создать счёт':'⭐ Не удалось создать счёт на пополнение','Раунд уже идёт — дождитесь следующего':'Дождись следующего раунда'};
+const guard=f=>async(...a)=>{if(busy)return;busy=true;try{return await f(...a)}catch(e){const msg=ERR_MAP[e.message]||e.message||'Что-то пошло не так';toast(msg,'err');hap('error')}finally{busy=false}};
 const betBox=(d=10)=>`<div class="bb"><div class="m c" id="bl">Введите сумму ставки</div><div class="bv" id="bvi"><input id="bet" type="number" inputmode="numeric" min="10" value="${d}"></div><div class="bv" id="cbv" style="display:none"><b id="cb">0</b></div><div class="m c" id="usd"></div><div class="row"><div class="chip" data-v="-10">−10</div><div class="chip" data-v="+50">+50</div><div class="chip" data-v="MAX">MAX</div></div></div>`;
 function bindChips(cb){const inp=$('#bet'),up=()=>{$('#usd').textContent='≈ $'+((parseInt(inp.value,10)||0)*USD).toFixed(2);cb&&cb()};
  inp.oninput=up;
@@ -339,7 +340,7 @@ function crash(){
  const poll=async()=>{if(inflight||!alive)return;inflight=true;try{const s=await call('/crash/sync');if(!alive)return;st=s;off=s.now-Date.now();rows(s)}catch(e){}finally{inflight=false}};
  btn.onclick=guard(async()=>{const d=derive();if(!d)return;
   if(d.ph==='wait'&&!st.my){await call('/crash/bet',{bet:bet()});hap('success')}
-  else if(d.ph==='run'&&st.my&&st.my.m==null){const r=await call('/crash/cash');hap('success');toast(`+${Math.floor(r.win)} ★ · ${r.m.toFixed(2)}x`)}
+  else if(d.ph==='run'&&st.my&&st.my.m==null){const r=await call('/crash/cash');hap('success');toast(`+${Math.floor(r.win)} ★ · ${r.m.toFixed(2)}x`,'ok')}
   await poll()});
  poll();iv=setInterval(poll,400);raf=requestAnimationFrame(frame);
  stopFns.push(()=>{alive=false;clearInterval(iv);cancelAnimationFrame(raf)});
@@ -458,7 +459,7 @@ function pvp(kind){
    const win=fin&&(rl?p.i===s.wi:p.s===s.ws);
    return `<div class="pr${p.me?' me':''}"><div class="av2" style="background:${col}">${ini(p.n)}</div><div class="pi"><div class="pn">${esc(p.n)}</div><div class="pb">★ ${fmt(p.b)}${win?' <span class="mc ok">победа</span>':''}</div></div><div class="pw mu">${rl?(p.b/s.bank*100).toFixed(1):(sideT/s.bank*100).toFixed(1)}%</div></div>`}).join(''):'<div class="m c" style="padding:14px 0">Ставок пока нет. Сделайте первую</div>';
   if(h!==lastL){lastL=h;$('#pl').innerHTML=h}
-  if(fin&&doneRid!==s.rid){doneRid=s.rid;if(s.players.some(p=>p.me)){if(s.pay>0){hap('success');toast(`Победа! +${fmt(s.pay)} ★`)}else hap('error')}}};
+  if(fin&&doneRid!==s.rid){doneRid=s.rid;if(s.players.some(p=>p.me)){if(s.pay>0){hap('success');toast(`Победа! +${fmt(s.pay)} ★`,'ok')}else{hap('error');toast('Не повезло в этот раз','err')}}}};
  const poll=async()=>{if(inflight||!alive)return;inflight=true;try{const s=await call('/pvp/sync',{room:kind});if(!alive)return;st=s;off=s.now-Date.now();rows(s)}catch(e){}finally{inflight=false}};
  const place=guard(async s=>{await call('/pvp/bet',{room:kind,bet:bet(),side:s});hap('success');await poll()});
  if(rl)$('#go').onclick=()=>place(0);else{$('#b0').onclick=()=>place(0);$('#b1').onclick=()=>place(1)}
@@ -495,12 +496,16 @@ function sheet(title,hint,val,chips,label,act){
 }
 const refresh=()=>{if(S.tab==='profile')profile()};
 function depositSheet(){const test=!(tg&&tg.initData),min=test?1:500;
- sheet('Пополнение',`Введите сумму пополнения (от ${min} ★)${test?' · тест: зачислим столько, сколько впишешь':''}`,Math.max(min,100),[100,500,1000,5000],'Пополнить',async a=>{
+ sheet('Пополнение',`От ${min} ★${test?' · тестовый режим':''}`,Math.max(min,100),[100,500,1000,5000],'Пополнить',async a=>{
   if(a<min)throw Error('Минимум '+min+' ★');
-  const ok=await API.deposit(a);if(ok){hap('success');toast(`+${a} ★ на баланс`);refresh()}else toast('Оплата отменена');return ok})}
+  let ok;try{ok=await API.deposit(a)}catch(e){toast(e.message||'⭐ Не удалось создать счёт','err');hap('error');return false}
+  if(ok){hap('success');toast(`+${a} ★ зачислено на баланс`,'ok');refresh()}else{toast('Оплата отменена','err')}return ok})}
 function withdrawSheet(){
+ if(S.bal<1){toast('⭐ Недостаточно звёзд для вывода','err');hap('error');return}
  sheet('Вывод','Введите сумму вывода',Math.max(1,Math.floor(S.bal)),[100,500,1000,'MAX'].map(x=>x==='MAX'?Math.floor(S.bal):x).filter(x=>x>0),'Вывести',async a=>{
-  if(a>S.bal)throw Error('Не хватает баланса');await API.withdraw(a);hap('success');toast(`Заявка на вывод ${a} ★`);refresh();return true})}
+  if(a>S.bal)throw Error('⭐ Недостаточно звёзд на балансе');
+  try{await API.withdraw(a)}catch(e){toast(e.message||'Не удалось вывести средства','err');hap('error');return false}
+  hap('success');toast(`Заявка на вывод ${a} ★ принята`,'ok');refresh();return true})}
 $('#bplus').onclick=()=>{hap('success');depositSheet()};
 updateHeaderAvatar(null);
 fetch('/api/me/photo',{method:'POST',headers:{'Authorization':AUTH()}}).then(r=>r.json()).then(d=>{
