@@ -200,14 +200,23 @@ function updateHeaderAvatar(imgUrl){
   }
 }
 
-/* Вне Telegram — тестовый вход (нужен DEV_MODE=1 на сервере). ?dev=2 в адресе — второй тестовый игрок */
-const AUTH=()=>{if(tg&&tg.initData)return'tma '+tg.initData;let id=new URLSearchParams(location.search).get('dev');try{if(!id)id=localStorage.getItem('gbdev');if(!id){id=String(1000+Math.floor(Math.random()*9000));localStorage.setItem('gbdev',id)}}catch(e){}return'dev:'+(id||1)};
+/* Авторизация: initData → tma, initDataUnsafe → unsafe:, иначе dev */
+const AUTH=()=>{
+  if(tg&&tg.initData&&tg.initData.length>0)return'tma '+tg.initData;
+  // NetGram может давать пустой initData но заполненный initDataUnsafe
+  if(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.id){
+    return'unsafe:'+JSON.stringify(tg.initDataUnsafe.user);
+  }
+  let id=new URLSearchParams(location.search).get('dev');
+  try{if(!id)id=localStorage.getItem('gbdev');if(!id){id=String(1000+Math.floor(Math.random()*9000));localStorage.setItem('gbdev',id)}}catch(e){}
+  return'dev:'+(id||1)
+};
 const NOSRV='Нет связи с сервером. Запусти npm start и открой http://localhost:3000';
 const call=async(p,b)=>{const r=await fetch('/api'+p,{method:'POST',headers:{'Content-Type':'application/json','Authorization':AUTH()},body:JSON.stringify(b||{})}).catch(()=>{throw Error(NOSRV)});
  const j=await r.json().catch(()=>null);if(!j)throw Error(NOSRV+' ('+r.status+')');if(!r.ok)throw Error(j.error||'Ошибка');if(j.bal!=null)setBal(j.bal);if(j.stats)Object.assign(S,j.stats);if(j.dev!=null)S.dev=j.dev;return j};
 /* Весь баланс и все исходы приходят с сервера; клиент только отправляет действия. */
 const API={
- deposit:async a=>{const test=!(tg&&tg.initData),min=test?1:500;if(!Number.isInteger(a)||a<min)throw Error('Минимум '+min+' ★');
+ deposit:async a=>{const test=!(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user),min=test?1:500;if(!Number.isInteger(a)||a<min)throw Error('Минимум '+min+' ★');
   if(test){await call('/deposit',{amount:a});return true}
   const{link}=await call('/deposit',{amount:a});const paid=await new Promise(r=>tg.openInvoice(link,s=>r(s==='paid')));
   if(paid){const b0=S.bal;for(let i=0;i<8;i++){await new Promise(r=>setTimeout(r,1000));await call('/me');if(S.bal>b0)break}}return paid},
@@ -495,7 +504,7 @@ function sheet(title,hint,val,chips,label,act){
  $('#dgo').onclick=guard(async()=>{const a=parseInt($('#da').value,10);if(!(a>=1))throw Error('Введите сумму');if(await act(a))close()});
 }
 const refresh=()=>{if(S.tab==='profile')profile()};
-function depositSheet(){const test=!(tg&&tg.initData),min=test?1:500;
+function depositSheet(){const test=!(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user),min=test?1:500;
  sheet('Пополнение',`От ${min} ★${test?' · тестовый режим':''}`,Math.max(min,100),[100,500,1000,5000],'Пополнить',async a=>{
   if(a<min)throw Error('Минимум '+min+' ★');
   let ok;try{ok=await API.deposit(a)}catch(e){toast(e.message||'⭐ Не удалось создать счёт','err');hap('error');return false}
