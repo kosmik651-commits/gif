@@ -6,7 +6,7 @@
   "main": "server.js",
   "engines": { "node": ">=20.6" },
   "scripts": {
-    "start": "node --env-file=.env server.js",
+    "start": "node server.js",
     "stats": "node --env-file=.env stats.js",
     "give": "node --env-file=.env give.js"
   },
